@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS AI Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#050b16;color:#eaf6ff;
+font-family:Arial,sans-serif;min-height:100vh;
+display:flex;justify-content:center;
+}
+.app{width:100%;max-width:600px;padding:22px 16px}
+header{text-align:center;padding:18px 0}
+h1{font-size:32px;letter-spacing:7px;color:#42d9ff}
+.sub{color:#83a9c4;font-size:12px;letter-spacing:3px}
+.status{color:#40e7a1;font-size:13px;margin-top:14px}
+.core{
+width:155px;height:155px;border-radius:50%;
+margin:30px auto;border:2px solid #31caff;
+box-shadow:0 0 22px #087cba,inset 0 0 25px #087cba;
+display:flex;align-items:center;justify-content:center;
+background:radial-gradient(circle,#16476b,#071426 65%);
+animation:pulse 3s infinite;
+}
+.core span{font-size:45px;color:#75e8ff}
+@keyframes pulse{
+50%{box-shadow:0 0 40px #12bfff,inset 0 0 35px #087cba}
+}
+.panel{
+background:#0c1929;border:1px solid #183d56;
+border-radius:16px;padding:15px;margin:14px 0;
+}
+#messages{height:260px;overflow-y:auto}
+.msg{
+padding:11px 13px;margin:9px 0;
+border-radius:12px;line-height:1.5;font-size:14px;
+white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.bot{background:#102d42;color:#aeeaff}
+.user{background:#173c32;color:#baffd9;text-align:right}
+.controls{display:flex;gap:8px;margin-top:12px}
+input,select{
+background:#071321;color:white;border:1px solid #24506a;
+border-radius:10px;padding:13px;min-width:0;
+}
+input{flex:1;width:60%}
+button{
+background:#087fae;color:white;border:0;
+border-radius:10px;padding:12px 15px;
+font-weight:bold;cursor:pointer;
+}
+button:active{opacity:.7}
+.mic{width:100%;margin-top:10px;background:#155b77}
+.settings{display:flex;gap:10px;align-items:center}
+.settings select{flex:1}
+.small{color:#7f9db4;font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>J.A.R.V.I.S</h1>
+<div class="sub">PERSONAL AI ASSISTANT</div>
+<div class="status" id="status">● SYSTEM ONLINE</div>
+</header>
+
+<div class="core"><span>◈</span></div>
+
+<div class="panel">
+<div class="settings">
+<select id="lang">
+<option value="bn-IN">বাংলা</option>
+<option value="en-IN">English</option>
+</select>
+<button onclick="speakLast()">🔊 Voice</button>
+</div>
+</div>
+
+<div class="panel">
+<div id="messages">
+<div class="msg bot">
+Hello! I am JARVIS. Your personal AI assistant. Connect my AI brain to begin.
+</div>
+</div>
+
+<div class="controls">
+<input id="message" placeholder="Ask JARVIS anything..."
+onkeydown="if(event.key==='Enter')sendMessage()">
+<button onclick="sendMessage()">SEND</button>
+</div>
+
+<button class="mic" onclick="startMic()">🎙 SPEAK TO JARVIS</button>
+</div>
+
+<div class="panel small">
+<b>System information</b>
+<p>Voice input: Browser Speech Recognition</p>
+<p>Voice output: Device Text-to-Speech</p>
+<p>AI connection: Not connected yet</p>
+</div>
+</div>
+
+<script>
+const messages=document.getElementById("messages");
+const input=document.getElementById("message");
+let lastReply="";
+
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="msg "+type;
+div.textContent=text;
+messages.appendChild(div);
+messages.scrollTop=messages.scrollHeight;
+}
+
+async function sendMessage(){
+const text=input.value.trim();
+if(!text)return;
+input.value="";
+addMessage(text,"user");
+
+const endpoint="";
+
+if(!endpoint){
+lastReply="I am ready! My AI brain is not connected yet. Please connect the Gemini backend in the next step.";
+addMessage(lastReply,"bot");
+return;
+}
+
+try{
+document.getElementById("status").textContent="● THINKING...";
+const response=await fetch(endpoint,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:text})
+});
+if(!response.ok)throw new Error("Connection failed");
+const data=await response.json();
+lastReply=data.reply;
+addMessage(lastReply,"bot");
+speakLast();
+}catch(error){
+lastReply="Connection error. Please check the AI server.";
+addMessage(lastReply,"bot");
+}finally{
+document.getElementById("status").textContent="● SYSTEM ONLINE";
+}
+}
+
+function speakLast(){
+if(!lastReply)return;
+speechSynthesis.cancel();
+const speech=new SpeechSynthesisUtterance(lastReply);
+speech.lang=document.getElementById("lang").value;
+speech.rate=0.95;
+speech.pitch=0.85;
+speechSynthesis.speak(speech);
+}
+
+function startMic(){
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Recognition){
+alert("Speech recognition is not supported. Try Chrome browser.");
+return;
+}
+const recognition=new Recognition();
+recognition.lang=document.getElementById("lang").value;
+recognition.interimResults=false;
+recognition.onstart=()=>{
+document.getElementById("status").textContent="● LISTENING...";
+};
+recognition.onresult=(event)=>{
+input.value=event.results[0][0].transcript;
+sendMessage();
+};
+recognition.onerror=()=>{
+document.getElementById("status").textContent="● MICROPHONE ERROR";
+};
+recognition.onend=()=>{
+document.getElementById("status").textContent="● SYSTEM ONLINE";
+};
+recognition.start();
+}
+</script>
+</body>
+</html>
