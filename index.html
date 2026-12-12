@@ -150,15 +150,22 @@ document.getElementById("status").textContent="● SYSTEM ONLINE";
 }
 }
 
+
 function speakLast(){
-if(!lastReply)return;
-speechSynthesis.cancel();
-const speech=new SpeechSynthesisUtterance(lastReply);
-speech.lang=document.getElementById("lang").value;
-speech.rate=0.95;
-speech.pitch=0.85;
-speechSynthesis.speak(speech);
+  if(!lastReply)return;
+
+  speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(lastReply);
+
+  speech.lang = document.getElementById("lang").value;
+  speech.rate = 0.85;
+  speech.pitch = 0.65;
+  speech.volume = 1;
+
+  speechSynthesis.speak(speech);
 }
+  
 
 function startMic(){
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
